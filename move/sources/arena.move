@@ -24,6 +24,11 @@ public struct ArenaCompleted has copy, drop {
     timestamp: u64,
 }
 
+public struct BattlePlaceCompleted has copy, drop {
+    winner_id: ID,
+    loser_id: ID,
+}
+
 // ========= FUNCTIONS =========
 
 public fun create_arena(hero: Hero, ctx: &mut TxContext) {
@@ -35,6 +40,19 @@ public fun create_arena(hero: Hero, ctx: &mut TxContext) {
         // Set owner to ctx.sender()
     // TODO: Emit ArenaCreated event with arena ID and timestamp (Don't forget to use ctx.epoch_timestamp_ms(), object::id(&arena))
     // TODO: Use transfer::share_object() to make it publicly tradeable
+    let arena = Arena {
+    id: object::new(ctx),
+    warrior: hero,
+    owner: tx_context::sender(ctx),
+};
+let arena_id: ID = object::id(&arena);
+event::emit(ArenaCreated {
+    arena_id,
+    timestamp: tx_context::epoch_timestamp_ms(ctx),
+});
+transfer::share_object(arena);
+
+
 }
 
 #[allow(lint(self_transfer))]
@@ -51,5 +69,36 @@ public fun battle(hero: Hero, arena: Arena, ctx: &mut TxContext) {
         // Hints:  
         // You have to emit this inside of the if else statements
     // TODO: Delete the battle place ID 
-}
 
+     let Arena { id, warrior, owner } = arena;
+
+let hero_power = hero.hero_power();
+let warrior_power = warrior.hero_power();
+
+
+let hero_id: ID = object::id(&hero);
+let warrior_id: ID = object::id(&warrior);
+
+let winner_id: ID;
+let loser_id: ID;
+
+if (hero_power >= warrior_power) {
+    transfer::public_transfer(warrior, tx_context::sender(ctx));
+    transfer::public_transfer(hero, tx_context::sender(ctx));
+    winner_id = hero_id;
+    loser_id = warrior_id;
+} else {
+    transfer::public_transfer(warrior, owner);
+    transfer::public_transfer(hero, owner);
+    winner_id = warrior_id;
+    loser_id = hero_id;
+};
+
+event::emit(ArenaCompleted {
+    winner_hero_id: winner_id,
+    loser_hero_id: loser_id,
+    timestamp: tx_context::epoch_timestamp_ms(ctx),
+});
+
+object::delete(id);
+}

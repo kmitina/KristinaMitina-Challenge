@@ -13,6 +13,18 @@ export const changePrice = (packageId: string, listHeroId: string, newPriceInSui
     // Use tx.object() for objects
     // Use tx.pure.u64() for the new price
     // Convert price from SUI to MIST before sending
+
+    const newPriceInMist = BigInt(newPriceInSui) * BigInt(1_000_000_000);
+
+  tx.moveCall({
+    target: `${packageId}::marketplace::change_the_price`,
+    arguments: [
+      tx.object(adminCapId),
+      tx.object(listHeroId),
+      tx.pure.u64(newPriceInMist),
+    ],
+  });
+
   
   return tx;
 };
