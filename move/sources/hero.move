@@ -1,6 +1,10 @@
 module challenge::hero;
 
 use std::string::String;
+use sui::object::{Self, UID, ID};
+use sui::event;
+use sui::tx_context::{Self, TxContext};
+use sui::transfer;
 
 // ========= STRUCTS =========
 public struct Hero has key, store {
@@ -12,6 +16,11 @@ public struct Hero has key, store {
 
 public struct HeroMetadata has key, store {
     id: UID,
+    timestamp: u64,
+}
+
+public struct HeroRenamed has copy, drop {
+    hero_id: ID,
     timestamp: u64,
 }
 
@@ -38,15 +47,22 @@ public fun create_hero(name: String, image_url: String, power: u64, ctx: &mut Tx
 
         let hero_metadata = HeroMetadata {
             id: object::new(ctx),
-            timestamp: ctx.epoch_timestamp_ms()
+            timestamp: tx_context::epoch_timestamp_ms(ctx), 
         };
 
-        transfer::public_freeze_object(hero_metadata);
-        transfer::transfer(hero, ctx.sender());
+       transfer::freeze_object(hero_metadata);               
+    transfer::transfer(hero, tx_context::sender(ctx)); 
 
 
 }
 
+public fun rename_hero(hero: &mut Hero, new_name: String, ctx: &mut TxContext) {
+    hero.name = new_name;
+    event::emit(HeroRenamed {
+        hero_id: object::id(hero),
+        timestamp: tx_context::epoch_timestamp_ms(ctx),
+    });
+}
 
 
 // ========= GETTER FUNCTIONS =========
